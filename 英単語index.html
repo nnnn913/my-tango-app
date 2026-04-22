@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>英単語テスト（フル機能版）</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 900px; margin: auto; background-color: #f8f9fa; }
+        
+        /* 入力エリア：ボタンを一列に並べる */
+        .input-group { 
+            background: #fff; 
+            padding: 15px; 
+            border-radius: 8px; 
+            margin-bottom: 20px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+            display: flex; 
+            align-items: center; 
+            white-space: nowrap; 
+            overflow-x: auto;
+        }
+
+        .backup-area, .import-area { padding: 15px; border-radius: 8px; margin-bottom: 20px; display: none; }
+        .backup-area { background: #e3f2fd; border: 1px solid #bbdefb; }
+        .import-area { background: #eef2f3; border: 1px solid #ccc; }
+        textarea { width: 100%; height: 100px; margin-bottom: 10px; }
+        
+        input { padding: 10px; margin-right: 5px; border: 1px solid #ccc; border-radius: 4px; flex-shrink: 0; }
+        .input-word, .input-meaning { width: 80px; }
+        .input-note { width: 120px; }
+
+        button { padding: 8px 15px; cursor: pointer; border-radius: 5px; border: 1px solid #999; background: #eee; flex-shrink: 0; }
+        .btn-margin { margin-left: 20px; } 
+        .btn-small-margin { margin-left: 5px; }
+
+        .test-section { background: #fff; padding: 20px; border-radius: 8px; border: 2px solid #4CAF50; margin-bottom: 20px; position: relative; }
+        .mode-badge { position: absolute; top: 10px; right: 10px; padding: 3px 10px; border-radius: 15px; font-size: 0.8em; font-weight: bold; }
+        .mode-study { background: #e3f2fd; color: #1976d2; }
+        .mode-review { background: #fff3e0; color: #f57c00; }
+        
+        .list-container { display: flex; gap: 20px; margin-top: 20px; align-items: flex-start; }
+        .list-box { flex: 1; background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-height: 50px; }
+        
+        /* リストのタイトルと非表示ボタン */
+        h3 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+        .toggle-btn { font-size: 0.7em; padding: 4px 8px; cursor: pointer; background: #eee; border: 1px solid #ccc; border-radius: 4px; }
+        
+        ul { padding-left: 20px; font-size: 0.9em; }
+        li { margin-bottom: 8px; border-bottom: 1px solid #f9f9f9; padding-bottom: 4px; list-style: decimal; }
+        .delete-btn { background: #ff4d4d; color: white; border: none; border-radius: 3px; padding: 2px 6px; cursor: pointer; float: right; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <h2>📖 単語登録 & 管理</h2>
+    <div class="input-group">
+        <input type="text" id="wordInput" class="input-word" placeholder="英単語">
+        <input type="text" id="meaningInput" class="input-meaning" placeholder="意味">
+        <input type="text" id="noteInput" class="input-note" placeholder="備考">
+        <button onclick="addWord()" style="background:#4CAF50; color:white; border:none;">登録</button>
+        
+        <button onclick="toggleArea('importArea')" class="btn-margin" style="background:#607d8b; color:white; border:none;">一括登録</button>
+        <button onclick="toggleArea('backupArea')" class="btn-small-margin" style="background:#0288d1; color:white; border:none;">バックアップ</button>
+    </div>
+
+    <div id="backupArea" class="backup-area">
+        <p style="font-size:0.8em; margin-top:0;">データを保存・復元できます。</p>
+        <button onclick="exportData()">データをファイルに保存</button>
+        <input type="file" id="importFile" accept=".json" onchange="importData(event)" style="font-size: 0.8em;">
+    </div>
+
+    <div id="importArea" class="import-area">
+        <p style="font-size:0.8em; margin-top:0;">1行に「単語,意味,備考」形式で入力してください。</p>
+        <textarea id="csvInput"></textarea>
+        <button onclick="importCSV()" style="background:#4CAF50; color:white; border:none;">追加する</button>
+    </div>
+
+    <div class="test-section">
+        <div id="modeDisplay" class="mode-badge" style="display:none;"></div>
+        <h3>📝 テスト</h3>
+        <button onclick="startTest()" id="startBtn" style="background:#4CAF50; color:white; border:none; padding:10px 20px; font-weight:bold; cursor:pointer; border-radius:5px;">テスト開始</button>
+        <div id="testInputs" style="display:none; margin-top:15px;">
+            <p id="questionText" style="font-size: 1.2em; font-weight: bold;"></p>
+            <input type="text" id="answerInput" placeholder="答えを入力">
+            <button id="answerButton" onclick="checkAnswer()">回答</button>
+            <p id="resultText" style="font-weight: bold;"></p>
+            <p id="noteDisplay" style="color: #666;"></p>
+        </div>
+    </div>
+
+    <div class="list-container">
+        <div class="list-box">
+            <h3>📚 学習中 <button class="toggle-btn" onclick="toggleDisplay('studyListView', this)">隠す</button></h3>
+            <ul id="studyListView"></ul>
+        </div>
+        <div class="list-box" style="border-top: 4px solid #4CAF50;">
+            <h3>✅ 合格 <button class="toggle-btn" onclick="toggleDisplay('passedListView', this)">隠す</button></h3>
+            <ul id="passedListView"></ul>
+        </div>
+    </div>
+
+    <script>
+        let wordList = JSON.parse(localStorage.getItem('myWords')) || [];
+        wordList = wordList.map(item => ({ score: 0, streak: 0, passed: false, ...item }));
+        let currentQuestion = null;
+        let isReviewMode = false;
+
+        function saveData() {
+            localStorage.setItem('myWords', JSON.stringify(wordList));
+            renderLists();
+        }
+
+        function toggleArea(id) {
+            const area = document.getElementById(id);
+            area.style.display = area.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // リストの表示・非表示
+        function toggleDisplay(elementId, btn) {
+            const target = document.getElementById(elementId);
+            if (target.style.display === 'none') {
+                target.style.display = 'block';
+                btn.innerText = '隠す';
+            } else {
+                target.style.display = 'none';
+                btn.innerText = '表示';
+            }
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(wordList, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `tango_backup.json`;
+            a.click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                wordList = JSON.parse(e.target.result);
+                saveData();
+                alert('復元しました');
+                toggleArea('backupArea');
+            };
+            reader.readAsText(file);
+        }
+
+        function importCSV() {
+            const input = document.getElementById('csvInput').value.trim();
+            input.split('\n').forEach(line => {
+                const p = line.split(/[,\t]/);
+                if (p.length >= 2) wordList.push({ word: p[0].trim(), meaning: p[1].trim(), note: p[2] ? p[2].trim() : "", score: 0, streak: 0, passed: false });
+            });
+            saveData();
+            document.getElementById('csvInput').value = '';
+            toggleArea('importArea');
+        }
+
+        function addWord() {
+            const w = document.getElementById('wordInput').value.trim();
+            const m = document.getElementById('meaningInput').value.trim();
+            const n = document.getElementById('noteInput').value.trim();
+            if(w && m) {
+                wordList.push({ word: w, meaning: m, note: n, score: 0, streak: 0, passed: false });
+                saveData();
+                document.getElementById('wordInput').value = '';
+                document.getElementById('meaningInput').value = '';
+                document.getElementById('noteInput').value = '';
+            }
+        }
+
+        function startTest() {
+            const sWords = wordList.filter(w => !w.passed);
+            const pWords = wordList.filter(w => w.passed);
+            if (sWords.length === 0 && pWords.length === 0) return alert('登録してください');
+            document.getElementById('testInputs').style.display = 'block';
+            const badge = document.getElementById('modeDisplay');
+            badge.style.display = 'block';
+
+            if (pWords.length > 0 && (Math.random() < 0.15 || sWords.length === 0)) {
+                isReviewMode = true;
+                currentQuestion = pWords[Math.floor(Math.random() * pWords.length)];
+                badge.innerText = "復習モード"; badge.className = "mode-badge mode-review";
+            } else {
+                isReviewMode = false;
+                let pool = [];
+                sWords.forEach(it => { for(let i=0; i<(it.score+1); i++) pool.push(it); });
+                currentQuestion = pool[Math.floor(Math.random() * pool.length)];
+                badge.innerText = "学習中モード"; badge.className = "mode-badge mode-study";
+            }
+            document.getElementById('questionText').innerText = `「${currentQuestion.meaning}」は？`;
+            document.getElementById('resultText').innerText = '';
+            document.getElementById('answerInput').value = '';
+            document.getElementById('answerInput').focus();
+            document.getElementById('answerButton').innerText = "回答";
+        }
+
+        function checkAnswer() {
+            const res = document.getElementById('resultText');
+            if (res.innerText !== '') return startTest();
+            const ans = document.getElementById('answerInput').value.trim().toLowerCase();
+            if (ans === currentQuestion.word.toLowerCase()) {
+                res.innerText = "正解！⭕️"; res.style.color = "blue";
+                if (!isReviewMode) {
+                    currentQuestion.streak++; if(currentQuestion.score > 0) currentQuestion.score--;
+                    if (currentQuestion.streak >= 2) currentQuestion.passed = true;
+                }
+            } else {
+                res.innerText = `残念！正解は「${currentQuestion.word}」`; res.style.color = "red";
+                if (isReviewMode) { currentQuestion.passed = false; currentQuestion.streak = 0; currentQuestion.score += 2; }
+                else { currentQuestion.streak = 0; currentQuestion.score++; }
+            }
+            document.getElementById('answerButton').innerText = "Enterで次へ";
+            saveData();
+        }
+
+        function renderLists() {
+            const sList = document.getElementById('studyListView');
+            const pList = document.getElementById('passedListView');
+            sList.innerHTML = wordList.filter(i => !i.passed).map(i => createLi(i)).join('');
+            pList.innerHTML = wordList.filter(i => i.passed).map(i => createLi(i)).join('');
+        }
+
+        function createLi(item) {
+            const idx = wordList.indexOf(item);
+            return `<li><strong>${item.word}</strong>: ${item.meaning} <span style="font-size:0.8em; color:#888;">(${item.streak}/2)</span>
+                    <button class="delete-btn" onclick="deleteWord(${idx})">削除</button></li>`;
+        }
+
+        function deleteWord(idx) {
+            if(confirm('削除しますか？')) { wordList.splice(idx, 1); saveData(); }
+        }
+
+        window.onload = function() {
+            renderLists();
+            document.getElementById('answerInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') checkAnswer(); });
+        };
+    </script>
+</body>
+</html>
